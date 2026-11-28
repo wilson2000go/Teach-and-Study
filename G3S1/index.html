@@ -44,7 +44,13 @@
   .tr-line:last-child{border-bottom:none;}
   .tr-label{flex:0 0 auto;font-weight:700;color:var(--brand2);white-space:nowrap;}
   .tr-text{flex:1;}
-</style></head><body>
+</style>
+<style id="multi-src-style">
+.src-tip{display:none;margin-top:6px;font-size:12.5px;line-height:1.5;padding:6px 10px;border-radius:8px;background:#fff4e6;color:#a8671a;border:1px solid #ffd8a8;}
+.src-tip.ok{background:#ebfbee;color:#2b8a3e;border-color:#b2f2bb;}
+.src-tip.err{background:#fff5f5;color:#c92a2a;border-color:#ffc9c9;}
+</style>
+</head><body>
 <header>
       <h1>三年级上册课本伴学手册</h1>
       <p>小雨老师伴学 · 课文解读 ＋ 课后学习指导 ＋ 板块栏目</p>
@@ -5230,4 +5236,71 @@ Be a good guest. Show we care!</span></div><div class="tr-line"><span class="tr-
       aud.addEventListener('pause',function(){box.classList.remove('playing');});
     });
   });
-</script></body></html>
+</script>
+<script id="multi-src-patch">
+(function(){
+  var NAMES=['jsDelivr','Pages','raw'];
+  function build(src){
+    var m=/^https:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(.+)$/.exec(src);
+    if(!m) return [src];
+    var owner=m[1],repo=m[2],branch=m[3],path=m[4];
+    return [
+      'https://cdn.jsdelivr.net/gh/'+owner+'/'+repo+'@'+branch+'/'+path,
+      'https://'+owner+'.github.io/'+repo+'/'+path,
+      src
+    ];
+  }
+  function tip(a,text,ms,cls){
+    var el=a._tip;
+    if(!el){el=document.createElement('div');el.className='src-tip';a.parentNode.insertBefore(el,a.nextSibling);a._tip=el;}
+    el.className='src-tip'+(cls?' '+cls:'');
+    el.textContent=text;el.style.display='block';
+    if(a._tipT)clearTimeout(a._tipT);
+    if(ms)a._tipT=setTimeout(function(){el.style.display='none';},ms);
+  }
+  function clearWD(a){if(a._wd){clearTimeout(a._wd);a._wd=null;}}
+  function startWD(a){
+    clearWD(a);
+    a._wd=setTimeout(function(){
+      if(!a._dead && a.currentTime===0 && a.readyState<3){next(a);}
+    },9000);
+  }
+  function next(a){
+    clearWD(a);
+    if(a._dead)return;
+    if(a._i+1>=a._srcs.length){
+      a._dead=true;
+      tip(a,'⚠️ 当前网络所有线路都加载不到音频，请切换 WiFi/流量后刷新重试',0,'err');
+      return;
+    }
+    a._i++;
+    var wasPlaying=!a.paused;
+    tip(a,'正在切换线路（'+NAMES[a._i]+'）…',0);
+    a.src=a._srcs[a._i];
+    a.load();
+    if(wasPlaying){
+      var p=a.play();
+      if(p&&p.catch)p.catch(function(){tip(a,'线路已切换，请再点一下播放 ▶',0);});
+    }
+    startWD(a);
+  }
+  function init(){
+    var list=document.querySelectorAll('audio[src]');
+    for(var k=0;k<list.length;k++){
+      (function(a){
+        var orig=a.getAttribute('src')||'';
+        if(!orig||!/^https:\/\//.test(orig))return;
+        a._srcs=build(orig);a._i=0;a._dead=false;
+        if(a._srcs.length>1){a.src=a._srcs[0];}
+        a.addEventListener('error',function(){next(a);});
+        a.addEventListener('play',function(){startWD(a);});
+        a.addEventListener('waiting',function(){startWD(a);});
+        a.addEventListener('canplay',function(){clearWD(a);});
+        a.addEventListener('playing',function(){clearWD(a);tip(a,'已连接线路：'+NAMES[a._i],1600,'ok');});
+      })(list[k]);
+    }
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
+</script>
+</body></html>
